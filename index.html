@@ -66,6 +66,7 @@ table.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:var(
 .play{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;border:0;background:var(--yellow);color:var(--navy);font-size:30px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .notes p{margin:0 0 10px}
 .steps{background:#EEF3FF;border-left:6px solid var(--blue);border-radius:14px;padding:11px 14px;margin:8px 0;font-size:15.5px}.steps b{display:block;color:var(--navy);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}.steps ol{margin:6px 0 0;padding-left:22px}.steps li{margin:3px 0}
+.cap2{margin:14px 0 6px;font-size:13.5px;font-weight:600;color:var(--navy)}
 .ea{display:grid;gap:10px;margin:8px 0}
 .ea div{border-radius:14px;padding:11px 14px;font-size:15.5px}
 .ea .e{background:#E9F8E4;border-left:6px solid var(--pass)}.ea .a{background:#FFECEE;border-left:6px solid var(--fail)}
@@ -411,8 +412,8 @@ function cardHtml(t) {
     (t.sev ? '<span class="pill s-' + esc(t.sev) + '">' + esc(t.sev) + '</span>' : '') +
     '<span class="tag">' + esc([t.area, t.owner].filter(Boolean).join(' · ')) + '</span><button type="button" class="backl" data-top title="Back to ticket list">↑ Ticket list</button></div>';
   if (x && x.kind === 'v751') {
-    h += '<div class="ts"><b>Timestamp ' + esc(x.ts) + '</b><span>Clip ' + esc(x.clipLabel) + ' of the 7.5.1 recording</span></div>' +
-      '<div class="cb"><div><video data-m="' + esc(x.clip) + '" data-poster="' + esc(x.shots[0][0]) + '"></video></div><div class="notes">' + fmtDetails(x.desc) +
+    h += '<div class="ts"><b>Timestamp ' + esc(x.ts) + '</b><span>Clip ' + esc(x.clipLabel) + ' of the ' + esc(x.clipFrom || '7.5.1 recording') + '</span></div>' +
+      '<div class="cb"><div><video data-m="' + esc(x.clip) + '" data-poster="' + esc(x.shots[0][0]) + '"></video>' + (x.clip2 ? '<p class="cap2">' + esc(x.clip2[2]) + '</p><video data-m="' + esc(x.clip2[0]) + '" data-poster="' + esc(x.clip2[1]) + '"></video>' : '') + '</div><div class="notes">' + fmtDetails(x.desc) +
       '<div class="ea"><div class="e"><b>Expected</b>' + esc(x.exp) + '</div><div class="a"><b>Actual</b>' + esc(x.act) + '</div></div>' +
       (x.link ? '<p><a href="' + esc(x.link[1]) + '" target="_blank" rel="noopener">' + esc(x.link[0]) + '</a></p>' : '') +
       (x.note ? '<div class="note"><b>Note:</b> ' + esc(x.note) + '</div>' : '') + '</div></div>' +
