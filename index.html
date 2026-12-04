@@ -160,6 +160,7 @@ footer{background:var(--navy);color:#cfd6f5;font-size:14px;padding:18px 0}
 .fa{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid #D5DFEF;border-radius:10px;padding:5px 10px;font:600 13.5px Fredoka,sans-serif;color:var(--navy);cursor:pointer;max-width:100%}
 .fa:hover{border-color:var(--navy)}
 .fimg{width:150px;height:96px;object-fit:cover;border-radius:10px;border:2px solid #D5DFEF;cursor:zoom-in;background:#E9EFF8}
+.thumbs .fimg{width:100%;height:auto;aspect-ratio:16/10;border:0;border-radius:12px}
 .fvid{width:100%;max-width:520px;border-radius:12px;background:#000;display:block;margin-top:6px}
 .pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .pick label.up{display:inline-flex;align-items:center;gap:6px;border:2px dashed #9FB3D6;border-radius:12px;padding:7px 12px;cursor:pointer;font-weight:600;color:var(--navy);margin:0}
@@ -419,7 +420,8 @@ function cardHtml(t) {
   } else if (x && x.kind === 'html') {
     h += '<div class="lgen">' + x.html + '</div>';
   } else {
-    h += '<div class="cb one"><div class="notes">' + fmtDetails(t.details) + (t.notes ? '<div class="note">' + esc(t.notes) + '</div>' : '') + '</div></div>';
+    const g = genBody(t);
+    h += '<div data-gen="' + esc(g.key) + '">' + g.html + '</div>';
   }
   return h + '<div class="live" data-live></div><div class="backrow"><button type="button" class="backl" data-top>↑ Back to ticket list</button></div></article>';
 }
@@ -442,6 +444,27 @@ function formHtml(t, closed, n, c) {
     '<div class="acts"><small>Attach screenshots, videos or documents (up to 20 MB each). Comment is optional when closing or reopening.</small><button type="button" class="btn ghost" data-a="comment">Post comment</button>' +
     '<button type="button" class="btn ' + (closed ? 'warn' : 'go') + '" data-a="' + (closed ? 'Open' : 'Closed') + '">' + (closed ? 'Reopen ticket' : 'Close ticket') + '</button></div></form>';
 }
+function genBody(t) {
+  const fs = [].concat(...DATA.comments.filter(c => String(c.id) === String(t.id)).map(c => c.files || []));
+  const vid = fs.find(f => /^video\//.test(f.m)), imgs = fs.filter(f => /^image\//.test(f.m));
+  const notes = '<div class="notes">' + fmtDetails(t.details) + (t.notes ? '<div class="note">' + esc(t.notes) + '</div>' : '') + '</div>';
+  let html = vid
+    ? '<div class="cb"><div><div class="player"><video data-k="' + esc(vid.k) + '"' + (imgs[0] ? ' data-pk="' + esc(imgs[0].k) + '"' : '') + ' title="' + esc(vid.n) + '"></video></div></div>' + notes + '</div>'
+    : '<div class="cb one">' + notes + '</div>';
+  if (imgs.length) html += '<div class="thumbs">' + imgs.map(i => '<figure><img class="fimg" data-k="' + esc(i.k) + '" data-n="' + esc(i.n) + '" alt="' + esc(i.n) + '"><figcaption>' + esc(i.n) + '</figcaption></figure>').join('') + '</div>';
+  return { html: html, key: (vid ? vid.k : '') + '|' + imgs.map(i => i.k).join(',') };
+}
+function hydrateGen(root) {
+  hydrateFiles(root);
+  root.querySelectorAll('video[data-k]').forEach(v => {
+    if (v._h) return; v._h = 1;
+    v.controls = true; v.playsInline = true;
+    if (v.dataset.pk) getA(v.dataset.pk, u => { if (u) v.poster = u; });
+    const box = v.closest('.player'), b = document.createElement('button'); b.className = 'play'; b.textContent = '▶'; b.title = 'Play video';
+    b.onclick = () => { b.textContent = '…'; b.disabled = true; getA(v.dataset.k, u => { if (!u) { b.textContent = '▶'; b.disabled = false; toast('Could not load the video.'); return; } b.remove(); v.src = u; v.play().catch(() => {}); }); };
+    box.appendChild(b);
+  });
+}
 function syncLive() {
   const ids = new Set(DATA.tickets.map(t => String(t.id)));
   DATA.tickets.forEach(t => {
@@ -460,6 +483,8 @@ function syncLive() {
       if (sb && !sb.disabled) { sb.dataset.a = closed ? 'Open' : 'Closed'; sb.className = 'btn ' + (closed ? 'warn' : 'go'); sb.textContent = closed ? 'Reopen ticket' : 'Close ticket'; }
     }
     hydrateFiles(live);
+    const gen = card.querySelector('[data-gen]');
+    if (gen) { const g = genBody(t); if (gen.dataset.gen !== g.key) { gen.dataset.gen = g.key; gen.innerHTML = g.html; } hydrateGen(gen); }
   });
   const o = DATA.tickets.filter(t => t.status !== 'Closed').length;
   $('#stats').innerHTML = '<div class="stat"><b>' + DATA.tickets.length + '</b><span>Tickets</span></div><div class="stat o"><b>' + o + '</b><span>Open</span></div><div class="stat c"><b>' + (DATA.tickets.length - o) + '</b><span>Closed</span></div>';
