@@ -69,6 +69,7 @@ table.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:var(
 .lgen .repro{margin:0 0 12px}.lgen .repro ol{padding-left:22px;margin:6px 0 0}
 .cap2{margin:14px 0 6px;font-size:13.5px;font-weight:600;color:var(--navy)}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}@media(max-width:640px){.f2{grid-template-columns:1fr}}
+.req{color:#E5484D}.hint{display:block;font-size:12px;color:#5b5f73;margin:-1px 0 5px}.miss{outline:2px solid #E5484D !important;background:#FFF5F5 !important}
 .ea{display:grid;gap:10px;margin:8px 0}
 .ea div{border-radius:14px;padding:11px 14px;font-size:15.5px}
 .ea .e{background:#E9F8E4;border-left:6px solid var(--pass)}.ea .a{background:#FFECEE;border-left:6px solid var(--fail)}
@@ -534,19 +535,20 @@ $('#q').oninput = applyFilter;
 $('#newb').onclick = () => { const p = $('#newp'); p.classList.toggle('on'); if (p.classList.contains('on')) p.scrollIntoView(); };
 function newPanel() {
   const n = mem('qa-name'), c = home(n) || mem('qa-country') || 'USA';
-  $('#newp').innerHTML = '<h3 style="margin:0 0 8px;color:var(--navy)">New ticket for build ' + esc(BUILD) + '</h3><form id="nf">' +
-    '<div><label>Title</label><input name="title" required></div>' +
+  $('#newp').innerHTML = '<h3 style="margin:0 0 8px;color:var(--navy)">New ticket for build ' + esc(BUILD) + '</h3><form id="nf" novalidate><p class="hint" style="margin:0 0 8px">Fields marked <span class="req">*</span> are required.</p>' +
+    '<div><label>Subject <span class="req">*</span></label><small class="hint">What you are reporting.</small><input name="title" required maxlength="140" placeholder="e.g. Paywall shows after Claro PR login"></div>' +
     '<div class="f"><div><label>Area</label><select name="area">' + ['Home','Series','Search','Login','Playback','Purchase','Localization','Other'].map(a => '<option>' + a + '</option>').join('') + '</select></div>' +
     '<div><label>Severity</label><select name="sev">' + ['Critical','High','Medium','Low'].map(a => '<option' + (a === 'Medium' ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></div>' +
     '<div><label>Owner</label><select name="owner">' + ['Applicaster','HITN (Zapp)','HITN Ops','Roku','Other'].map(a => '<option>' + a + '</option>').join('') + '</select></div></div>' +
-    '<div style="margin-top:10px"><label>What\'s wrong (short description)</label><textarea name="desc" required placeholder="Screen, build, device, account used…"></textarea></div>' +
-    '<div style="margin-top:10px"><label>Steps to reproduce (one step per line)</label><textarea name="steps" required rows="5" placeholder="Launch Edye on Roku while signed out&#10;Select any video&#10;…"></textarea></div>' +
-    '<div class="f2"><div><label>Expected</label><textarea name="exp" required rows="3" placeholder="What should happen"></textarea></div><div><label>Actual</label><textarea name="act" required rows="3" placeholder="What happens instead"></textarea></div></div>' +
-    '<div class="f"><div><label>Your name</label><input name="name" required value="' + esc(n) + '"></div><div><label>Country</label><select name="country">' + COUNTRIES.map(k => '<option' + (k === c ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div><div><label>Date</label><input name="date" type="date" value="' + today() + '"></div></div>' +
+    '<div style="margin-top:10px"><label>Description <span class="req">*</span></label><small class="hint">Describe what you are reporting.</small><textarea name="desc" required placeholder="Screen, build, device, account used…"></textarea></div>' +
+    '<div style="margin-top:10px"><label>Steps to reproduce <span class="req">*</span></label><small class="hint">One step per line.</small><textarea name="steps" required rows="5" placeholder="Launch Edye on Roku while signed out&#10;Select any video&#10;…"></textarea></div>' +
+    '<div class="f2"><div><label>Expected <span class="req">*</span></label><small class="hint">What\'s expected to happen.</small><textarea name="exp" required rows="3" placeholder="What should happen"></textarea></div><div><label>Actual <span class="req">*</span></label><small class="hint">What actually happens that\'s different from the expected.</small><textarea name="act" required rows="3" placeholder="What happens instead"></textarea></div></div>' +
+    '<div class="f"><div><label>Your name <span class="req">*</span></label><input name="name" required value="' + esc(n) + '"></div><div><label>Country</label><select name="country">' + COUNTRIES.map(k => '<option' + (k === c ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div><div><label>Date</label><input name="date" type="date" value="' + today() + '"></div></div>' +
     pickerHtml() + '<div class="acts"><button type="button" class="btn ghost" id="nfx">Cancel</button><button type="submit" class="btn pri">Create ticket</button></div></form>';
   const f = $('#nf');
   f.elements.name.oninput = () => { const h = home(f.elements.name.value); if (h) f.elements.country.value = h; };
   bindPicker(f);
+  f.addEventListener('input', e => e.target.classList.remove('miss'));
   $('#nfx').onclick = () => $('#newp').classList.remove('on');
   f.onsubmit = e => {
     e.preventDefault();
@@ -554,7 +556,9 @@ function newPanel() {
     const one = x => x.replace(/\s+/g, ' ').trim();
     const desc = one(f.elements.desc.value), exp = one(f.elements.exp.value), act = one(f.elements.act.value);
     const steps = f.elements.steps.value.split(/\n+/).map(x => one(x.replace(/^\s*(\d{1,2}[.)]|[-*•])\s*/, ''))).filter(Boolean);
-    if (!v.title || !desc || !steps.length || !exp || !act || !v.name) { toast('Title, description, steps to reproduce, expected, actual and your name are required.'); return; }
+    const miss = [['title', 'Subject', v.title], ['desc', 'Description', desc], ['steps', 'Steps to reproduce', steps.length], ['exp', 'Expected', exp], ['act', 'Actual', act], ['name', 'Your name', v.name]].filter(x => !x[2]);
+    f.querySelectorAll('.miss').forEach(x => x.classList.remove('miss'));
+    if (miss.length) { miss.forEach(x => f.elements[x[0]].classList.add('miss')); f.elements[miss[0][0]].focus(); toast('Required: ' + miss.map(x => x[1]).join(', ') + '.'); return; }
     v.details = desc + ' Steps to reproduce: ' + steps.map((x, i) => (i + 1) + ') ' + x).join(' ') + ' Expected: ' + exp + ' Actual: ' + act;
     if (v.details.length > 3000) { toast('Please shorten the ticket text (3,000 characters max).'); return; }
     mem('qa-name', v.name); mem('qa-country', v.country);
