@@ -71,6 +71,7 @@ table.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:var(
 .cap2{margin:14px 0 6px;font-size:13.5px;font-weight:600;color:var(--navy)}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}@media(max-width:640px){.f2{grid-template-columns:1fr}}
 .req{color:#E5484D}.hint{display:block;font-size:12px;color:#5b5f73;margin:-1px 0 5px}.miss{outline:2px solid #E5484D !important;background:#FFF5F5 !important}
+.cmsub{font-weight:700;color:var(--navy);margin:2px 0 4px}.cmd{margin:0 0 6px}.cmd b,.ea.sm b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}.ea.sm{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:4px 0}.ea.sm div{font-size:14.5px;padding:8px 11px}@media(max-width:640px){.ea.sm{grid-template-columns:1fr}}
 .ea{display:grid;gap:10px;margin:8px 0}
 .ea div{border-radius:14px;padding:11px 14px;font-size:15.5px}
 .ea .e{background:#E9F8E4;border-left:6px solid var(--pass)}.ea .a{background:#FFECEE;border-left:6px solid var(--fail)}
@@ -439,15 +440,25 @@ function liveHtml(t) {
 function headHtml(t, cs, closed) {
   return '<div class="who">Reported by <b>' + esc(t.by) + '</b>' + (t.country ? ' (' + esc(t.country) + ')' : '') + ' on ' + esc(t.date) +
     (t.updBy ? ' · ' + (closed ? 'Closed' : 'Reopened') + ' by <b>' + esc(t.updBy) + '</b> on ' + esc(t.updDate) : '') + '</div>' +
-    '<div>' + (cs.length ? cs.map(m => '<div class="cm' + (m.type === 'status' ? ' st' : '') + '"><small><b>' + esc(m.name) + '</b> · ' + esc(m.country) + ' · ' + esc(m.date) + '</small>' + esc(m.text) + filesHtml(m.files) + '</div>').join('') : '<div class="who">No comments yet.</div>') + '</div>';
+    '<div>' + (cs.length ? cs.map(m => '<div class="cm' + (m.type === 'status' ? ' st' : '') + '"><small><b>' + esc(m.name) + '</b> · ' + esc(m.country) + ' · ' + esc(m.date) + '</small>' + fmtComment(m.text) + filesHtml(m.files) + '</div>').join('') : '<div class="who">No comments yet.</div>') + '</div>';
 }
 function formHtml(t, closed, n, c) {
   return '<form data-form><div class="f"><div><label>Your name</label><input name="name" required value="' + esc(n) + '"></div>' +
     '<div><label>Country</label><select name="country">' + COUNTRIES.map(k => '<option' + (k === c ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>' +
     '<div><label>Date</label><input name="date" type="date" value="' + today() + '"></div></div>' +
-    '<div style="margin-top:10px"><label>Comment</label><textarea name="text" placeholder="What did you see on your device? Build, steps, result…"></textarea></div>' + pickerHtml() +
-    '<div class="acts"><small>Attach screenshots, videos or documents (up to 20 MB each). Comment is optional when closing or reopening.</small><button type="button" class="btn ghost" data-a="comment">Post comment</button>' +
+    '<div style="margin-top:10px"><label>Subject <span class="req">*</span></label><small class="hint">What you are reporting.</small><input name="subj" maxlength="140" placeholder="e.g. Still happens on 7.5.1 after relaunch"></div>' +
+    '<div style="margin-top:10px"><label>Description <span class="req">*</span></label><small class="hint">Describe what you are reporting.</small><textarea name="desc" rows="3" placeholder="Build, device, account used, what you did…"></textarea></div>' +
+    '<div class="f2"><div><label>Expected <span class="req">*</span></label><small class="hint">What\'s expected to happen.</small><textarea name="exp" rows="3"></textarea></div><div><label>Actual <span class="req">*</span></label><small class="hint">What actually happens that\'s different from the expected.</small><textarea name="act" rows="3"></textarea></div></div>' + pickerHtml() +
+    '<div class="acts"><small>Fields marked <span class="req">*</span> are required to post an update. Attach screenshots, videos or documents (up to 20 MB each). When closing or reopening, the fields are optional.</small><button type="button" class="btn ghost" data-a="comment">Post comment</button>' +
     '<button type="button" class="btn ' + (closed ? 'warn' : 'go') + '" data-a="' + (closed ? 'Open' : 'Closed') + '">' + (closed ? 'Reopen ticket' : 'Close ticket') + '</button></div></form>';
+}
+function fmtComment(t) {
+  t = String(t || '');
+  const i = t.indexOf('Subject: ');
+  if (i < 0) return esc(t);
+  const pre = t.slice(0, i).trim(), mm = t.slice(i).match(/^Subject:\s*([\s\S]*?)\s+Description:\s*([\s\S]*?)\s+Expected:\s*([\s\S]*?)\s+Actual:\s*([\s\S]*)$/);
+  if (!mm) return esc(t);
+  return (pre ? '<div>' + esc(pre) + '</div>' : '') + '<div class="cmsub">' + esc(mm[1]) + '</div><div class="cmd"><b>Description</b>' + esc(mm[2]) + '</div><div class="ea sm"><div class="e"><b>Expected</b>' + esc(mm[3]) + '</div><div class="a"><b>Actual</b>' + esc(mm[4]) + '</div></div>';
 }
 function genBody(t) {
   const fs = [].concat(...DATA.comments.filter(c => String(c.id) === String(t.id)).map(c => c.files || []));
@@ -502,10 +513,17 @@ function syncLive() {
 function bindForm(f, id) {
   f.elements.name.oninput = () => { const h = home(f.elements.name.value); if (h) f.elements.country.value = h; };
   bindPicker(f);
+  f.addEventListener('input', e => e.target.classList.remove('miss'));
   f.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
-    const a = b.dataset.a, name = f.elements.name.value.trim(), text = f.elements.text.value.trim(), bb = BUILD;
-    if (!name) { toast('Add your name first.'); f.elements.name.focus(); return; }
-    if (a === 'comment' && !text && !f._files.length) { toast('Write a comment or attach a file first.'); f.elements.text.focus(); return; }
+    const a = b.dataset.a, name = f.elements.name.value.trim(), bb = BUILD;
+    const one = k => f.elements[k].value.replace(/\s+/g, ' ').trim();
+    const fv = { subj: one('subj'), desc: one('desc'), exp: one('exp'), act: one('act') };
+    f.querySelectorAll('.miss').forEach(x => x.classList.remove('miss'));
+    const need = [['name', 'Your name', name]].concat(a === 'comment' ? [['subj', 'Subject', fv.subj], ['desc', 'Description', fv.desc], ['exp', 'Expected', fv.exp], ['act', 'Actual', fv.act]] : []).filter(x => !x[2]);
+    if (need.length) { need.forEach(x => f.elements[x[0]].classList.add('miss')); f.elements[need[0][0]].focus(); toast('Required: ' + need.map(x => x[1]).join(', ') + '.'); return; }
+    const any = fv.subj || fv.desc || fv.exp || fv.act;
+    const text = any ? 'Subject: ' + (fv.subj || '-') + ' Description: ' + (fv.desc || '-') + ' Expected: ' + (fv.exp || '-') + ' Actual: ' + (fv.act || '-') : '';
+    if (text.length > 1900) { toast('Please shorten the update (about 1,900 characters max).'); return; }
     mem('qa-name', name); mem('qa-country', f.elements.country.value);
     const btns = f.querySelectorAll('button'); btns.forEach(x => x.disabled = true);
     const pr = f.querySelector('[data-prog]'), co = f.elements.country.value, dt = f.elements.date.value;
@@ -515,7 +533,7 @@ function bindForm(f, id) {
       let d;
       if (a === 'comment') d = await call('addComment', bb, id, name, co, dt, text, files);
       else { if (files.length) await call('addComment', bb, id, name, co, dt, '', files); d = await call('setStatus', bb, id, a, name, co, dt, text); }
-      f.elements.text.value = ''; f._clear(); btns.forEach(x => x.disabled = false);
+      ['subj', 'desc', 'exp', 'act'].forEach(k => f.elements[k].value = ''); f._clear(); btns.forEach(x => x.disabled = false);
       if (BUILD === bb) { DATA = d; syncLive(); }
       toast(a === 'comment' ? (files.length ? 'Saved with ' + files.length + ' file' + (files.length > 1 ? 's' : '') + '.' : 'Comment saved.') : (a === 'Closed' ? 'Ticket #' + id + ' closed.' : 'Ticket #' + id + ' reopened.'));
     } catch (e) { pr.textContent = ''; btns.forEach(x => x.disabled = false); toast((e && e.message) || 'Something went wrong. Try again.'); }
