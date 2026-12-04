@@ -67,6 +67,7 @@ table.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:var(
 .notes p{margin:0 0 10px}
 .steps{background:#EEF3FF;border-left:6px solid var(--blue);border-radius:14px;padding:11px 14px;margin:8px 0;font-size:15.5px}.steps b{display:block;color:var(--navy);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}.steps ol{margin:6px 0 0;padding-left:22px}.steps li{margin:3px 0}
 .cap2{margin:14px 0 6px;font-size:13.5px;font-weight:600;color:var(--navy)}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}@media(max-width:640px){.f2{grid-template-columns:1fr}}
 .ea{display:grid;gap:10px;margin:8px 0}
 .ea div{border-radius:14px;padding:11px 14px;font-size:15.5px}
 .ea .e{background:#E9F8E4;border-left:6px solid var(--pass)}.ea .a{background:#FFECEE;border-left:6px solid var(--fail)}
@@ -537,7 +538,9 @@ function newPanel() {
     '<div class="f"><div><label>Area</label><select name="area">' + ['Home','Series','Search','Login','Playback','Purchase','Localization','Other'].map(a => '<option>' + a + '</option>').join('') + '</select></div>' +
     '<div><label>Severity</label><select name="sev">' + ['Critical','High','Medium','Low'].map(a => '<option' + (a === 'Medium' ? ' selected' : '') + '>' + a + '</option>').join('') + '</select></div>' +
     '<div><label>Owner</label><select name="owner">' + ['Applicaster','HITN (Zapp)','HITN Ops','Roku','Other'].map(a => '<option>' + a + '</option>').join('') + '</select></div></div>' +
-    '<div style="margin-top:10px"><label>What happens, and what should happen</label><textarea name="details" required></textarea></div>' +
+    '<div style="margin-top:10px"><label>What\'s wrong (short description)</label><textarea name="desc" required placeholder="Screen, build, device, account used…"></textarea></div>' +
+    '<div style="margin-top:10px"><label>Steps to reproduce (one step per line)</label><textarea name="steps" required rows="5" placeholder="Launch Edye on Roku while signed out&#10;Select any video&#10;…"></textarea></div>' +
+    '<div class="f2"><div><label>Expected</label><textarea name="exp" required rows="3" placeholder="What should happen"></textarea></div><div><label>Actual</label><textarea name="act" required rows="3" placeholder="What happens instead"></textarea></div></div>' +
     '<div class="f"><div><label>Your name</label><input name="name" required value="' + esc(n) + '"></div><div><label>Country</label><select name="country">' + COUNTRIES.map(k => '<option' + (k === c ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div><div><label>Date</label><input name="date" type="date" value="' + today() + '"></div></div>' +
     pickerHtml() + '<div class="acts"><button type="button" class="btn ghost" id="nfx">Cancel</button><button type="submit" class="btn pri">Create ticket</button></div></form>';
   const f = $('#nf');
@@ -546,8 +549,13 @@ function newPanel() {
   $('#nfx').onclick = () => $('#newp').classList.remove('on');
   f.onsubmit = e => {
     e.preventDefault();
-    const v = {}; ['title','area','sev','owner','details','name','country','date'].forEach(k => v[k] = f.elements[k].value.trim());
-    if (!v.title || !v.details || !v.name) { toast('Title, details and your name are required.'); return; }
+    const v = {}; ['title','area','sev','owner','name','country','date'].forEach(k => v[k] = f.elements[k].value.trim());
+    const one = x => x.replace(/\s+/g, ' ').trim();
+    const desc = one(f.elements.desc.value), exp = one(f.elements.exp.value), act = one(f.elements.act.value);
+    const steps = f.elements.steps.value.split(/\n+/).map(x => one(x.replace(/^\s*(\d{1,2}[.)]|[-*•])\s*/, ''))).filter(Boolean);
+    if (!v.title || !desc || !steps.length || !exp || !act || !v.name) { toast('Title, description, steps to reproduce, expected, actual and your name are required.'); return; }
+    v.details = desc + ' Steps to reproduce: ' + steps.map((x, i) => (i + 1) + ') ' + x).join(' ') + ' Expected: ' + exp + ' Actual: ' + act;
+    if (v.details.length > 3000) { toast('Please shorten the ticket text (3,000 characters max).'); return; }
     mem('qa-name', v.name); mem('qa-country', v.country);
     const b = f.querySelector('[type=submit]'); b.disabled = true;
     const pr = f.querySelector('[data-prog]'), bb = BUILD;
