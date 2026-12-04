@@ -412,7 +412,7 @@ function cardHtml(t) {
     '<span class="tag">' + esc([t.area, t.owner].filter(Boolean).join(' · ')) + '</span><button type="button" class="backl" data-top title="Back to ticket list">↑ Ticket list</button></div>';
   if (x && x.kind === 'v751') {
     h += '<div class="ts"><b>Timestamp ' + esc(x.ts) + '</b><span>Clip ' + esc(x.clipLabel) + ' of the 7.5.1 recording</span></div>' +
-      '<div class="cb"><div><video data-m="' + esc(x.clip) + '" data-poster="' + esc(x.shots[0][0]) + '"></video></div><div class="notes"><p>' + esc(x.desc) + '</p>' +
+      '<div class="cb"><div><video data-m="' + esc(x.clip) + '" data-poster="' + esc(x.shots[0][0]) + '"></video></div><div class="notes">' + fmtDetails(x.desc) +
       '<div class="ea"><div class="e"><b>Expected</b>' + esc(x.exp) + '</div><div class="a"><b>Actual</b>' + esc(x.act) + '</div></div>' +
       (x.link ? '<p><a href="' + esc(x.link[1]) + '" target="_blank" rel="noopener">' + esc(x.link[0]) + '</a></p>' : '') +
       (x.note ? '<div class="note"><b>Note:</b> ' + esc(x.note) + '</div>' : '') + '</div></div>' +
@@ -467,6 +467,7 @@ function hydrateGen(root) {
 }
 function syncLive() {
   const ids = new Set(DATA.tickets.map(t => String(t.id)));
+  document.querySelectorAll('#cards > .card').forEach(c => { if (!ids.has(String(c.dataset.id))) c.remove(); });
   DATA.tickets.forEach(t => {
     let card = document.getElementById('t' + t.id);
     if (!card) { $('#cards').insertAdjacentHTML('beforeend', cardHtml(t)); card = document.getElementById('t' + t.id); hydrate(card); }
