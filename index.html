@@ -47,7 +47,7 @@ table.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:var(
 .sum a{font-weight:600;text-decoration:none;cursor:pointer}
 .scroll{overflow-x:auto}
 .pill{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 11px;border-radius:999px;white-space:nowrap}
-.p-open{background:#FFE1E3;color:#A1121F}.p-closed{background:#DFF5D8;color:#126B00}.p-review{background:#FFF1C2;color:#8A5A00}.stat.r b{color:#B07800}.card.review{border-top-color:#F2B600}.btn.rev{background:#F2B600;color:#1B1B1B}
+.p-open{background:#FFE1E3;color:#A1121F}.p-closed{background:#DFF5D8;color:#126B00}.p-review{background:#FFF1C2;color:#8A5A00}.stat.r b{color:#B07800}.card.review{border-top-color:#F2B600}.btn.rev{background:#F2B600;color:#1B1B1B}.revby{margin:8px 0;padding:8px 12px;border-radius:10px;background:#FFF6D6;border-left:4px solid #F2B600;font-size:14px}small.rv{display:block;margin-top:3px;color:#8A5A00}
 .s-Critical{background:#A1121F;color:#fff}.s-High{background:#FFE1E3;color:#A1121F}.s-Medium{background:#FFF0D1;color:#7A4A00}.s-Low,.s-None{background:#E8ECF8;color:var(--navy)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#E8ECF8;color:var(--navy)}
 .card{background:#fff;border-radius:var(--r);box-shadow:0 6px 24px rgba(8,17,77,.08);overflow:hidden;margin-top:26px;border-top:8px solid var(--fail)}
@@ -245,7 +245,7 @@ let BUILD = null, CONTENT = null, DATA = null, filt = 'all', timer = null;
 const stOf = t => t.status === 'Closed' ? 'Closed' : t.status === 'Ready for review' ? 'Ready for review' : 'Open';
 const stCls = s => s === 'Closed' ? 'p-closed' : s === 'Ready for review' ? 'p-review' : 'p-open';
 const stVerb = s => s === 'Closed' ? 'Closed' : s === 'Ready for review' ? 'Marked ready for review' : 'Reopened';
-function actBtns(s) { return s === 'Closed' ? '<button type="button" class="btn warn" data-a="Open">Reopen ticket</button>' : (s === 'Ready for review' ? '' : '<button type="button" class="btn rev" data-a="Ready for review">Ready for review</button>') + '<button type="button" class="btn go" data-a="Closed">Close ticket</button>'; }
+function actBtns(s) { return s === 'Closed' ? '<button type="button" class="btn warn" data-a="Open">Reopen ticket</button>' : (s === 'Ready for review' ? '<button type="button" class="btn warn" data-a="Open">Reopen ticket</button>' : '<button type="button" class="btn rev" data-a="Ready for review">Ready for review</button>') + '<button type="button" class="btn go" data-a="Closed">Close ticket</button>'; }
 const cache = {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -444,6 +444,7 @@ function liveHtml(t) {
 function headHtml(t, cs, closed) {
   return '<div class="who">Reported by <b>' + esc(t.by) + '</b>' + (t.country ? ' (' + esc(t.country) + ')' : '') + ' on ' + esc(t.date) +
     (t.updBy ? ' · ' + stVerb(stOf(t)) + ' by <b>' + esc(t.updBy) + '</b> on ' + esc(t.updDate) : '') + '</div>' +
+    (stOf(t) === 'Ready for review' ? '<div class="revby">👀 To be reviewed by <b>' + esc(t.by) + '</b> (who opened this ticket). Retest it, then close it if it\'s fixed or reopen it if it isn\'t.</div>' : '') +
     '<div>' + (cs.length ? cs.map(m => '<div class="cm' + (m.type === 'status' ? ' st' : '') + '"><small><b>' + esc(m.name) + '</b> · ' + esc(m.country) + ' · ' + esc(m.date) + '</small>' + fmtComment(m.text) + filesHtml(m.files) + '</div>').join('') : '<div class="who">No comments yet.</div>') + '</div>';
 }
 function formHtml(t, closed, n, c) {
@@ -494,7 +495,7 @@ function syncLive() {
     const closed = t.status === 'Closed';
     const S = stOf(t);
     card.classList.toggle('closed', closed); card.classList.toggle('review', S === 'Ready for review');
-    const st = card.querySelector('[data-st]'); st.className = 'pill ' + stCls(S); st.textContent = S;
+    const st = card.querySelector('[data-st]'); st.className = 'pill ' + stCls(S); st.textContent = S === 'Ready for review' ? 'Ready for review · ' + t.by : S;
     const live = card.querySelector('[data-live]');
     let f = live.querySelector('form');
     if (!f) { live.innerHTML = liveHtml(t); f = live.querySelector('form'); bindForm(f, t.id); }
@@ -511,7 +512,7 @@ function syncLive() {
   const cnt = s => DATA.tickets.filter(t => stOf(t) === s).length;
   $('#stats').innerHTML = '<div class="stat"><b>' + DATA.tickets.length + '</b><span>Tickets</span></div><div class="stat o"><b>' + cnt('Open') + '</b><span>Open</span></div><div class="stat r"><b>' + cnt('Ready for review') + '</b><span>Ready for review</span></div><div class="stat c"><b>' + cnt('Closed') + '</b><span>Closed</span></div>';
   $('#sumt').innerHTML = '<thead><tr><th>#</th><th>Ticket</th><th>Status</th><th>Severity</th><th>Owner</th></tr></thead><tbody>' +
-    DATA.tickets.map(t => '<tr data-row="' + esc(t.id) + '"><td>' + esc(t.id) + '</td><td><a data-jump="' + esc(t.id) + '">' + esc(t.title) + '</a></td><td><span class="pill ' + stCls(stOf(t)) + '">' + stOf(t) + '</span></td><td>' + (t.sev ? '<span class="pill s-' + esc(t.sev) + '">' + esc(t.sev) + '</span>' : '') + '</td><td>' + esc(t.owner) + '</td></tr>').join('') + '</tbody>';
+    DATA.tickets.map(t => '<tr data-row="' + esc(t.id) + '"><td>' + esc(t.id) + '</td><td><a data-jump="' + esc(t.id) + '">' + esc(t.title) + '</a></td><td><span class="pill ' + stCls(stOf(t)) + '">' + stOf(t) + '</span>' + (stOf(t) === 'Ready for review' ? '<small class="rv">Reviewer: ' + esc(t.by) + '</small>' : '') + '</td><td>' + (t.sev ? '<span class="pill s-' + esc(t.sev) + '">' + esc(t.sev) + '</span>' : '') + '</td><td>' + esc(t.owner) + '</td></tr>').join('') + '</tbody>';
   document.querySelectorAll('[data-jump]').forEach(a => a.onclick = () => { const c = document.getElementById('t' + a.dataset.jump); c.classList.remove('hide'); c.scrollIntoView(); });
   applyFilter();
 }
