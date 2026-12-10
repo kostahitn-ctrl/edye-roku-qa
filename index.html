@@ -47,7 +47,7 @@ table.sum{width:100%;border-collapse:collapse;background:#fff;border-radius:var(
 .sum a{font-weight:600;text-decoration:none;cursor:pointer}
 .scroll{overflow-x:auto}
 .pill{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 11px;border-radius:999px;white-space:nowrap}
-.p-open{background:#FFE1E3;color:#A1121F}.p-closed{background:#DFF5D8;color:#126B00}
+.p-open{background:#FFE1E3;color:#A1121F}.p-closed{background:#DFF5D8;color:#126B00}.p-review{background:#FFF1C2;color:#8A5A00}.stat.r b{color:#B07800}.card.review{border-top-color:#F2B600}.btn.rev{background:#F2B600;color:#1B1B1B}
 .s-Critical{background:#A1121F;color:#fff}.s-High{background:#FFE1E3;color:#A1121F}.s-Medium{background:#FFF0D1;color:#7A4A00}.s-Low,.s-None{background:#E8ECF8;color:var(--navy)}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#E8ECF8;color:var(--navy)}
 .card{background:#fff;border-radius:var(--r);box-shadow:0 6px 24px rgba(8,17,77,.08);overflow:hidden;margin-top:26px;border-top:8px solid var(--fail)}
@@ -214,7 +214,7 @@ table.sum,.sum tbody{display:block}.sum thead{display:none}
   </div>
 </header>
 <div class="bar" id="bar" hidden><div class="wrap">
-  <button data-f="all" class="on">All</button><button data-f="Open">Open</button><button data-f="Closed">Closed</button>
+  <button data-f="all" class="on">All</button><button data-f="Open">Open</button><button data-f="Ready for review">Ready for review</button><button data-f="Closed">Closed</button>
   <input id="q" type="search" placeholder="Search tickets">
   <span class="sp"></span><span class="livebar" id="livebar"><i></i>Live</span><button class="btn new" id="newb">+ New ticket</button>
 </div></div>
@@ -242,6 +242,10 @@ const START = "7.5.1";
 const COUNTRIES = ['USA','Brazil','Colombia','Mexico','Argentina','Puerto Rico','Chile','Peru','Other'];
 const HOME = {kosta:'USA',victor:'Brazil',giselle:'Colombia'};
 let BUILD = null, CONTENT = null, DATA = null, filt = 'all', timer = null;
+const stOf = t => t.status === 'Closed' ? 'Closed' : t.status === 'Ready for review' ? 'Ready for review' : 'Open';
+const stCls = s => s === 'Closed' ? 'p-closed' : s === 'Ready for review' ? 'p-review' : 'p-open';
+const stVerb = s => s === 'Closed' ? 'Closed' : s === 'Ready for review' ? 'Marked ready for review' : 'Reopened';
+function actBtns(s) { return s === 'Closed' ? '<button type="button" class="btn warn" data-a="Open">Reopen ticket</button>' : (s === 'Ready for review' ? '' : '<button type="button" class="btn rev" data-a="Ready for review">Ready for review</button>') + '<button type="button" class="btn go" data-a="Closed">Close ticket</button>'; }
 const cache = {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -439,7 +443,7 @@ function liveHtml(t) {
 }
 function headHtml(t, cs, closed) {
   return '<div class="who">Reported by <b>' + esc(t.by) + '</b>' + (t.country ? ' (' + esc(t.country) + ')' : '') + ' on ' + esc(t.date) +
-    (t.updBy ? ' · ' + (closed ? 'Closed' : 'Reopened') + ' by <b>' + esc(t.updBy) + '</b> on ' + esc(t.updDate) : '') + '</div>' +
+    (t.updBy ? ' · ' + stVerb(stOf(t)) + ' by <b>' + esc(t.updBy) + '</b> on ' + esc(t.updDate) : '') + '</div>' +
     '<div>' + (cs.length ? cs.map(m => '<div class="cm' + (m.type === 'status' ? ' st' : '') + '"><small><b>' + esc(m.name) + '</b> · ' + esc(m.country) + ' · ' + esc(m.date) + '</small>' + fmtComment(m.text) + filesHtml(m.files) + '</div>').join('') : '<div class="who">No comments yet.</div>') + '</div>';
 }
 function formHtml(t, closed, n, c) {
@@ -449,8 +453,8 @@ function formHtml(t, closed, n, c) {
     '<div style="margin-top:10px"><label>Subject <span class="req">*</span></label><small class="hint">What you are reporting.</small><input name="subj" maxlength="140" placeholder="e.g. Still happens on 7.5.1 after relaunch"></div>' +
     '<div style="margin-top:10px"><label>Description <span class="req">*</span></label><small class="hint">Describe what you are reporting.</small><textarea name="desc" rows="3" placeholder="Build, device, account used, what you did…"></textarea></div>' +
     '<div class="f2"><div><label>Expected <span class="req">*</span></label><small class="hint">What\'s expected to happen.</small><textarea name="exp" rows="3"></textarea></div><div><label>Actual <span class="req">*</span></label><small class="hint">What actually happens that\'s different from the expected.</small><textarea name="act" rows="3"></textarea></div></div>' + pickerHtml() +
-    '<div class="acts"><small>Fields marked <span class="req">*</span> are required to post an update. Attach screenshots, videos or documents (up to 20 MB each). When closing or reopening, the fields are optional.</small><button type="button" class="btn ghost" data-a="comment">Post comment</button>' +
-    '<button type="button" class="btn ' + (closed ? 'warn' : 'go') + '" data-a="' + (closed ? 'Open' : 'Closed') + '">' + (closed ? 'Reopen ticket' : 'Close ticket') + '</button></div></form>';
+    '<div class="acts"><small>Fields marked <span class="req">*</span> are required to post an update. Attach screenshots, videos or documents (up to 20 MB each). When changing the status, the fields are optional.</small><button type="button" class="btn ghost" data-a="comment">Post comment</button>' +
+    '<span data-acts>' + actBtns(stOf(t)) + '</span></div></form>';
 }
 function fmtComment(t) {
   t = String(t || '');
@@ -488,25 +492,26 @@ function syncLive() {
     let card = document.getElementById('t' + t.id);
     if (!card) { $('#cards').insertAdjacentHTML('beforeend', cardHtml(t)); card = document.getElementById('t' + t.id); hydrate(card); }
     const closed = t.status === 'Closed';
-    card.classList.toggle('closed', closed);
-    const st = card.querySelector('[data-st]'); st.className = 'pill ' + (closed ? 'p-closed' : 'p-open'); st.textContent = closed ? 'Closed' : 'Open';
+    const S = stOf(t);
+    card.classList.toggle('closed', closed); card.classList.toggle('review', S === 'Ready for review');
+    const st = card.querySelector('[data-st]'); st.className = 'pill ' + stCls(S); st.textContent = S;
     const live = card.querySelector('[data-live]');
     let f = live.querySelector('form');
     if (!f) { live.innerHTML = liveHtml(t); f = live.querySelector('form'); bindForm(f, t.id); }
     else {
       const head = live.querySelector('[data-head]'), cs = DATA.comments.filter(c => String(c.id) === String(t.id)), hh = headHtml(t, cs, closed);
       if (head._h !== hh) { head.innerHTML = hh; head._h = hh; }
-      const sb = f.querySelector('[data-a]:not([data-a=comment])');
-      if (sb && !sb.disabled) { sb.dataset.a = closed ? 'Open' : 'Closed'; sb.className = 'btn ' + (closed ? 'warn' : 'go'); sb.textContent = closed ? 'Reopen ticket' : 'Close ticket'; }
+      const ac = f.querySelector('[data-acts]'), ah = actBtns(S);
+      if (ac && !f.querySelector('button:disabled') && ac._h !== ah) { ac.innerHTML = ah; ac._h = ah; }
     }
     hydrateFiles(live);
     const gen = card.querySelector('[data-gen]');
     if (gen) { const g = genBody(t); if (gen.dataset.gen !== g.key) { gen.dataset.gen = g.key; gen.innerHTML = g.html; } hydrateGen(gen); }
   });
-  const o = DATA.tickets.filter(t => t.status !== 'Closed').length;
-  $('#stats').innerHTML = '<div class="stat"><b>' + DATA.tickets.length + '</b><span>Tickets</span></div><div class="stat o"><b>' + o + '</b><span>Open</span></div><div class="stat c"><b>' + (DATA.tickets.length - o) + '</b><span>Closed</span></div>';
+  const cnt = s => DATA.tickets.filter(t => stOf(t) === s).length;
+  $('#stats').innerHTML = '<div class="stat"><b>' + DATA.tickets.length + '</b><span>Tickets</span></div><div class="stat o"><b>' + cnt('Open') + '</b><span>Open</span></div><div class="stat r"><b>' + cnt('Ready for review') + '</b><span>Ready for review</span></div><div class="stat c"><b>' + cnt('Closed') + '</b><span>Closed</span></div>';
   $('#sumt').innerHTML = '<thead><tr><th>#</th><th>Ticket</th><th>Status</th><th>Severity</th><th>Owner</th></tr></thead><tbody>' +
-    DATA.tickets.map(t => '<tr data-row="' + esc(t.id) + '"><td>' + esc(t.id) + '</td><td><a data-jump="' + esc(t.id) + '">' + esc(t.title) + '</a></td><td><span class="pill ' + (t.status === 'Closed' ? 'p-closed">Closed' : 'p-open">Open') + '</span></td><td>' + (t.sev ? '<span class="pill s-' + esc(t.sev) + '">' + esc(t.sev) + '</span>' : '') + '</td><td>' + esc(t.owner) + '</td></tr>').join('') + '</tbody>';
+    DATA.tickets.map(t => '<tr data-row="' + esc(t.id) + '"><td>' + esc(t.id) + '</td><td><a data-jump="' + esc(t.id) + '">' + esc(t.title) + '</a></td><td><span class="pill ' + stCls(stOf(t)) + '">' + stOf(t) + '</span></td><td>' + (t.sev ? '<span class="pill s-' + esc(t.sev) + '">' + esc(t.sev) + '</span>' : '') + '</td><td>' + esc(t.owner) + '</td></tr>').join('') + '</tbody>';
   document.querySelectorAll('[data-jump]').forEach(a => a.onclick = () => { const c = document.getElementById('t' + a.dataset.jump); c.classList.remove('hide'); c.scrollIntoView(); });
   applyFilter();
 }
@@ -514,7 +519,8 @@ function bindForm(f, id) {
   f.elements.name.oninput = () => { const h = home(f.elements.name.value); if (h) f.elements.country.value = h; };
   bindPicker(f);
   f.addEventListener('input', e => e.target.classList.remove('miss'));
-  f.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+  f.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-a]'); if (!b || !f.contains(b) || b.disabled) return;
     const a = b.dataset.a, name = f.elements.name.value.trim(), bb = BUILD;
     const one = k => f.elements[k].value.replace(/\s+/g, ' ').trim();
     const fv = { subj: one('subj'), desc: one('desc'), exp: one('exp'), act: one('act') };
@@ -535,7 +541,7 @@ function bindForm(f, id) {
       else { if (files.length) await call('addComment', bb, id, name, co, dt, '', files); d = await call('setStatus', bb, id, a, name, co, dt, text); }
       ['subj', 'desc', 'exp', 'act'].forEach(k => f.elements[k].value = ''); f._clear(); btns.forEach(x => x.disabled = false);
       if (BUILD === bb) { DATA = d; syncLive(); }
-      toast(a === 'comment' ? (files.length ? 'Saved with ' + files.length + ' file' + (files.length > 1 ? 's' : '') + '.' : 'Comment saved.') : (a === 'Closed' ? 'Ticket #' + id + ' closed.' : 'Ticket #' + id + ' reopened.'));
+      toast(a === 'comment' ? (files.length ? 'Saved with ' + files.length + ' file' + (files.length > 1 ? 's' : '') + '.' : 'Comment saved.') : (a === 'Closed' ? 'Ticket #' + id + ' closed.' : a === 'Ready for review' ? 'Ticket #' + id + ' is ready for review.' : 'Ticket #' + id + ' reopened.'));
     } catch (e) { pr.textContent = ''; btns.forEach(x => x.disabled = false); toast((e && e.message) || 'Something went wrong. Try again.'); }
   });
 }
@@ -543,7 +549,7 @@ function applyFilter() {
   const q = ($('#q').value || '').toLowerCase();
   DATA.tickets.forEach(t => {
     const c = document.getElementById('t' + t.id); if (!c) return;
-    const okF = filt === 'all' || (filt === 'Closed') === (t.status === 'Closed');
+    const okF = filt === 'all' || filt === stOf(t);
     const okQ = !q || c.textContent.toLowerCase().includes(q);
     c.classList.toggle('hide', !(okF && okQ));
     const r = document.querySelector('[data-row="' + t.id + '"]'); if (r) r.hidden = !(okF && okQ);
