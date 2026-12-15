@@ -205,7 +205,7 @@ table.sum,.sum tbody{display:block}.sum thead{display:none}
   <div class="wrap">
     <div class="top">
       <img class="logo" data-m="edye-logo.png" alt="Edye">
-      <nav><button data-go="current">Current QA (7.5.1)</button><button data-go="previous">Previous QA Reports</button></nav>
+      <nav><button data-go="current">Current QA (7.5.2)</button><button data-go="previous">Previous QA Reports</button></nav>
     </div>
     <div class="hero">
       <div><h1 id="h1">Roku QA</h1><p class="sub" id="sub"></p><div class="chips" id="chips"></div></div>
@@ -238,7 +238,7 @@ if (!(window.google && google.script && google.script.run)) {
 </script>
 <script>
 {
-const START = "7.5.1";
+const START = "7.5.2";
 const COUNTRIES = ['USA','Brazil','Colombia','Mexico','Argentina','Puerto Rico','Chile','Peru','Other'];
 const HOME = {kosta:'USA',victor:'Brazil',giselle:'Colombia'};
 let BUILD = null, CONTENT = null, DATA = null, filt = 'all', timer = null;
@@ -368,15 +368,16 @@ function go(v) {
     setNav('previous'); $('#bar').hidden = true; BUILD = null;
     hero('Previous QA Reports', 'Earlier Roku QA rounds for Edye.', ['Edye on Roku']);
     $('#view').innerHTML = '<p class="lead">Open a past report to see its tickets, evidence and comments. You can still comment, close or reopen tickets there.</p>' +
+      '<button class="pcard" data-b="7.5.1"><img data-m="t04-1.jpg" alt=""><div><h3>Build: Roku Unified (7.5.1)</h3><p>Recorded 11/30/2026. 21 tickets from the 7.5.1 recording and testers in the US, LATAM and Brazil. All tickets were carried over to 7.5.2.</p><span class="btn pri">Open the 7.5.1 report</span></div></button>' +
       '<button class="pcard" data-b="7.5"><img data-m="lf-home-hero.jpg" alt=""><div><h3>Build: Roku Unified (7.5)</h3><p>Recorded 11/20/2026. Install guide, look &amp; feel on device, and 20 QA tickets including Max\'s design feedback.</p><span class="btn pri">Open the 7.5 report</span></div></button>';
     hydrate($('#view'));
-    $('#view').querySelector('.pcard').onclick = () => openReport('7.5');
+    $('#view').querySelectorAll('.pcard').forEach(c => c.onclick = () => openReport(c.dataset.b));
     return;
   }
-  openReport('7.5.1');
+  openReport('7.5.2');
 }
 function openReport(b) {
-  BUILD = b; setNav(b === '7.5.1' ? 'current' : 'previous');
+  BUILD = b; setNav(b === '7.5.2' ? 'current' : 'previous');
   $('#view').innerHTML = '<div class="load">Loading the report…</div>';
   run('getReport', [b], r => {
     if (BUILD !== b) return;
@@ -451,7 +452,7 @@ function formHtml(t, closed, n, c) {
   return '<form data-form><div class="f"><div><label>Your name</label><input name="name" required value="' + esc(n) + '"></div>' +
     '<div><label>Country</label><select name="country">' + COUNTRIES.map(k => '<option' + (k === c ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>' +
     '<div><label>Date</label><input name="date" type="date" value="' + today() + '"></div></div>' +
-    '<div style="margin-top:10px"><label>Subject <span class="req">*</span></label><small class="hint">What you are reporting.</small><input name="subj" maxlength="140" placeholder="e.g. Still happens on 7.5.1 after relaunch"></div>' +
+    '<div style="margin-top:10px"><label>Subject <span class="req">*</span></label><small class="hint">What you are reporting.</small><input name="subj" maxlength="140" placeholder="e.g. Still happens on 7.5.2 after relaunch"></div>' +
     '<div style="margin-top:10px"><label>Description <span class="req">*</span></label><small class="hint">Describe what you are reporting.</small><textarea name="desc" rows="3" placeholder="Build, device, account used, what you did…"></textarea></div>' +
     '<div class="f2"><div><label>Expected <span class="req">*</span></label><small class="hint">What\'s expected to happen.</small><textarea name="exp" rows="3"></textarea></div><div><label>Actual <span class="req">*</span></label><small class="hint">What actually happens that\'s different from the expected.</small><textarea name="act" rows="3"></textarea></div></div>' + pickerHtml() +
     '<div class="acts"><small>Fields marked <span class="req">*</span> are required to post an update. Attach screenshots, videos or documents (up to 20 MB each). When changing the status, the fields are optional.</small><button type="button" class="btn ghost" data-a="comment">Post comment</button>' +
@@ -601,7 +602,7 @@ function newPanel() {
     })();
   };
 }
-if (START === '7.5') openReport('7.5'); else go('current');
+if (START === '7.5' || START === '7.5.1') openReport(START); else go('current');
 }
 </script>
 </body>
